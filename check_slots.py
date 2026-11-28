@@ -37,6 +37,7 @@ PERIODS = [
 # ==============================================================================================
 
 FAIL_ALERT_AFTER = 6  # сообщать об ошибке, только если она повторилась 6 раз подряд (~1 час)
+SCAN_UNTIL = dt.date.fromisoformat(os.environ.get("SCAN_UNTIL", "2027-06-30"))  # до какой даты собирать статистику
 RETRY_DELAY = int(os.environ.get("RETRY_DELAY", "30"))  # пауза перед второй попыткой, секунд
 
 BASE = "https://ge.ch/tradispoweb_public"
@@ -96,7 +97,8 @@ STATS = {}
 def fetch_slots(rdv_id, lieu, periods):
     STATS.clear()
     STATS.update(weeks=0, all=[], last_week=None, stop="")
-    end_date = max(b for _, b in periods)
+    # Смотрим дальше ваших периодов (до SCAN_UNTIL) только для статистики — сообщения шлём лишь о ваших датах
+    end_date = max(max(b for _, b in periods), SCAN_UNTIL)
     slots = []
     base = dt.datetime.now(dt.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     for _ in range(60):  # не больше 60 недель
@@ -206,7 +208,9 @@ def main():
     print(f"::notice::В ваших периодах: {len(slots)}. Всего свободных слотов на любые даты: "
           f"{len(STATS.get('all', []))} (дней: {len(all_days)}"
           + (f", ближайший {all_days[0]:%d.%m.%Y}, последний {all_days[-1]:%d.%m.%Y}" if all_days else "")
-          + f"). Недель просмотрено: {STATS.get('weeks')}, до {STATS.get('last_week')}; остановка: {STATS.get('stop')}")
+          + "). По месяцам: " + (", ".join(f"{m}: {n}" for m, n in sorted(
+              __import__("collections").Counter(d.strftime("%Y-%m") for d in STATS.get("all", [])).items())) or "нет")
+          + f". Недель просмотрено: {STATS.get('weeks')}, до {STATS.get('last_week')}; остановка: {STATS.get('stop')}")
 
     if slots:
         lines = [f"• {d:%d.%m.%Y} ({['пн','вт','ср','чт','пт','сб','вс'][d.weekday()]}) {h:02d}:{m:02d}"
