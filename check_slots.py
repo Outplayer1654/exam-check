@@ -37,7 +37,7 @@ PERIODS = [
 # ==============================================================================================
 
 FAIL_ALERT_AFTER = 6  # сообщать об ошибке, только если она повторилась 6 раз подряд (~1 час)
-SCAN_UNTIL = dt.date.fromisoformat(os.environ.get("SCAN_UNTIL", "2027-06-30"))  # до какой даты собирать статистику
+SCAN_UNTIL = dt.date.fromisoformat(os.environ.get("SCAN_UNTIL", "2027-12-31"))  # до какой даты собирать статистику
 RETRY_DELAY = int(os.environ.get("RETRY_DELAY", "30"))  # пауза перед второй попыткой, секунд
 
 BASE = "https://ge.ch/tradispoweb_public"
@@ -101,7 +101,7 @@ def fetch_slots(rdv_id, lieu, periods):
     end_date = max(max(b for _, b in periods), SCAN_UNTIL)
     slots = []
     base = dt.datetime.now(dt.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    for _ in range(60):  # не больше 60 недель
+    for _ in range(70):  # не больше 70 недель
         body = {
             "typeCategorieLieuDispo": {
                 "dateBase": base.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
